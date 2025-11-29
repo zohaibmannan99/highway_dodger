@@ -5,35 +5,69 @@
   <title>Highway Dodge</title>
   <style>
     body {
-    margin: 0;
-    background: #1b5e20; /* dark green = grass */
-    color: #fff;
-    font-family: Arial, sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
+        margin: 0;
+        background: #1b5e20; /* dark green = grass */
+        color: #fff;
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
 
     h1 {
-      margin: 10px;
-      font-size: 24px;
-      text-align: center;
+        margin: 10px;
+        font-size: 24px;
+        text-align: center;
     }
 
     #gameCanvas {
-    border: 2px solid #fff;
-    background: #424242; /* dark gray = asphalt */
-    display: block;
-}
-
+        border: 2px solid #fff;
+        background: #424242; /* dark gray = asphalt */
+        display: block;
+    }
 
     #info {
-      margin-top: 8px;
-      font-size: 14px;
-      text-align: center;
-      color: #ccc;
+        margin-top: 8px;
+        font-size: 14px;
+        text-align: center;
+        color: #ccc;
     }
+
+    /* --- Auto Pilot Button Styling --- */
+    #autoPilotButton {
+        margin-top: 15px;
+        padding: 10px 20px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    /* Style when OFF (default/cool inactive state) */
+    #autoPilotButton.off {
+        background: #555;
+        color: #ddd;
+        /* Subtle metallic/gradient look */
+        background-image: linear-gradient(to top, #444 0%, #666 100%);
+    }
+
+    /* Style when ON (cool active state) */
+    #autoPilotButton.on {
+        background: #4CAF50; /* Green */
+        color: white;
+        background-image: linear-gradient(to top, #388E3C 0%, #66BB6A 100%);
+        box-shadow: 0 0 10px #66BB6A, 0 0 5px #388E3C;
+    }
+
+    #autoPilotButton:hover {
+        transform: translateY(-2px);
+    }
+    /* --------------------------------- */
   </style>
 </head>
 <body>
@@ -43,10 +77,12 @@
     Move with <b>Left / Right Arrow</b> or <b>A / D</b>.  
     Avoid the falling blocks! Press <b>Space</b> to restart after Game Over.
   </div>
+  <button id="autoPilotButton" class="off">Activate Auto Pilot</button>
 
   <script>
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
+    const autoPilotButton = document.getElementById("autoPilotButton");
 
     // --- Game objects ---
     const player = {
@@ -73,14 +109,34 @@
 
     let score = 0;
     let gameOver = false;
+    let autoPilotEnabled = false; // State variable
+
+    // --- Button Handling ---
+    autoPilotButton.addEventListener('click', () => {
+        autoPilotEnabled = !autoPilotEnabled; // Toggle state
+
+        if (autoPilotEnabled) {
+            autoPilotButton.textContent = "Auto Pilot: ON";
+            autoPilotButton.classList.remove('off');
+            autoPilotButton.classList.add('on');
+        } else {
+            autoPilotButton.textContent = "Activate Auto Pilot";
+            autoPilotButton.classList.remove('on');
+            autoPilotButton.classList.add('off');
+        }
+    });
+    // -------------------------
 
     // --- Input handling ---
     document.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-        keys.left = true;
-      }
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-        keys.right = true;
+      // Manual controls are ignored if auto pilot is enabled
+      if (!autoPilotEnabled) { 
+          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+            keys.left = true;
+          }
+          if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+            keys.right = true;
+          }
       }
       if (e.key === " " && gameOver) {
         restartGame();
@@ -88,11 +144,13 @@
     });
 
     document.addEventListener("keyup", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-        keys.left = false;
-      }
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-        keys.right = false;
+      if (!autoPilotEnabled) {
+          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+            keys.left = false;
+          }
+          if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+            keys.right = false;
+          }
       }
     });
 
@@ -133,10 +191,88 @@
     function update() {
       if (gameOver) return;
 
-      // Player movement
+      // ------------------------------------
+      // PLAYER MOVEMENT & AUTO PILOT LOGIC (FIXED)
+      // ------------------------------------
       player.vx = 0;
-      if (keys.left) player.vx = -player.speed;
-      if (keys.right) player.vx = player.speed;
+
+      if (autoPilotEnabled) {
+          let closestThreat = null;
+          let minDistance = canvas.height;
+          
+          // 1. Find the closest enemy that is currently in front of the player
+          for (let enemy of enemies) {
+              const distance = enemy.y + enemy.height - player.y; // Distance from player to bottom of enemy
+              
+              // Only consider enemies that are above the player and not too far away
+              if (distance > -enemyHeight && distance < minDistance) {
+                  closestThreat = enemy;
+                  minDistance = distance;
+              }
+          }
+          
+          const dangerZone = 180; // Enemy must be this close vertically to require action
+          
+          if (closestThreat && minDistance < dangerZone) {
+              
+              // Determine if the player is currently under the threat's horizontal path
+              const threatHorizontalOverlap = player.x < closestThreat.x + closestThreat.width &&
+                                              player.x + player.width > closestThreat.x;
+              
+              if (threatHorizontalOverlap) {
+                  // DANGER: We are directly under the path of the enemy. We must move.
+                  
+                  // Calculate the two safe horizontal positions to dodge to:
+                  // 1. Safe position to the LEFT (player's right side is to the left of the enemy's left side)
+                  const safeLeftTarget = closestThreat.x - player.width;
+                  
+                  // 2. Safe position to the RIGHT (player's left side is to the right of the enemy's right side)
+                  const safeRightTarget = closestThreat.x + closestThreat.width;
+                  
+                  
+                  // Decide which way to dodge: Choose the target that requires the shortest horizontal move
+                  const deltaLeft = Math.abs(player.x - safeLeftTarget);
+                  const deltaRight = Math.abs(player.x - safeRightTarget);
+                  
+                  let targetX;
+                  if (deltaLeft < deltaRight) {
+                      // Move left
+                      targetX = safeLeftTarget;
+                  } else {
+                      // Move right
+                      targetX = safeRightTarget;
+                  }
+                  
+                  // Apply velocity to move towards the calculated targetX
+                  if (player.x < targetX) {
+                      player.vx = player.speed;
+                  } else if (player.x > targetX) {
+                      player.vx = -player.speed;
+                  }
+                  
+              } else {
+                  // No immediate danger, stabilize by moving toward the current horizontal position (no movement needed)
+                  player.vx = 0; 
+              }
+          } else {
+              // No close threat, return to center lane
+              const targetX = canvas.width / 2 - player.width / 2;
+              const centerSpeed = player.speed / 2; // Slower speed for smoother centering
+              
+              if (player.x < targetX - centerSpeed) {
+                  player.vx = centerSpeed;
+              } else if (player.x > targetX + centerSpeed) {
+                  player.vx = -centerSpeed;
+              } else {
+                  player.x = targetX; 
+              }
+          }
+
+      } else {
+          // Manual controls
+          if (keys.left) player.vx = -player.speed;
+          if (keys.right) player.vx = player.speed;
+      }
 
       player.x += player.vx;
 
@@ -175,12 +311,8 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // Background
-      ctx.fillStyle = "#111";
+      ctx.fillStyle = "#424242"; // Using asphalt color
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Player (green)
-      ctx.fillStyle = "#4caf50";
-      ctx.fillRect(player.x, player.y, player.width, player.height);
 
       // Player car
       // Car body
@@ -196,7 +328,7 @@
         player.height / 3
       );
 
-      // Optional: wheels (small dark rectangles on sides)
+      // Wheels
       ctx.fillStyle = "#212121";
       const wheelWidth = 8;
       const wheelHeight = 16;
