@@ -2,17 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Square Dodger</title>
+  <title>Highway Dodge</title>
   <style>
     body {
-      margin: 0;
-      background: #111;
-      color: #fff;
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    margin: 0;
+    background: #1b5e20; /* dark green = grass */
+    color: #fff;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
 
     h1 {
       margin: 10px;
@@ -21,10 +22,11 @@
     }
 
     #gameCanvas {
-      border: 2px solid #fff;
-      background: #222;
-      display: block;
-    }
+    border: 2px solid #fff;
+    background: #424242; /* dark gray = asphalt */
+    display: block;
+}
+
 
     #info {
       margin-top: 8px;
@@ -35,7 +37,7 @@
   </style>
 </head>
 <body>
-  <h1>Square Dodger</h1>
+  <h1>Highway Dodger</h1>
   <canvas id="gameCanvas" width="800" height="500"></canvas>
   <div id="info">
     Move with <b>Left / Right Arrow</b> or <b>A / D</b>.  
@@ -48,18 +50,20 @@
 
     // --- Game objects ---
     const player = {
-      x: canvas.width / 2 - 25,
-      y: canvas.height - 40,
-      width: 50,
-      height: 20,
-      speed: 7,
-      vx: 0
-    };
+    x: canvas.width / 2 - 20,   // centered
+    y: canvas.height - 120,     // a bit higher up from bottom
+    width: 40,
+    height: 80,
+    speed: 7,
+    vx: 0
+};
+
 
     const enemies = [];
     const enemyWidth = 40;
-    const enemyHeight = 40;
+    const enemyHeight = 80;
     let enemySpeed = 3;
+
 
     // Controls
     const keys = {
@@ -178,11 +182,40 @@
       ctx.fillStyle = "#4caf50";
       ctx.fillRect(player.x, player.y, player.width, player.height);
 
+      // Player car
+      // Car body
+      ctx.fillStyle = "#1565c0"; // blue car
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // Windows (a smaller rectangle near the top)
+      ctx.fillStyle = "#bbdefb";
+      ctx.fillRect(
+        player.x + 5,
+        player.y + 10,
+        player.width - 10,
+        player.height / 3
+      );
+
+      // Optional: wheels (small dark rectangles on sides)
+      ctx.fillStyle = "#212121";
+      const wheelWidth = 8;
+      const wheelHeight = 16;
+      // Front left wheel
+      ctx.fillRect(player.x - wheelWidth, player.y + 15, wheelWidth, wheelHeight);
+      // Front right wheel
+      ctx.fillRect(player.x + player.width, player.y + 15, wheelWidth, wheelHeight);
+      // Rear left wheel
+      ctx.fillRect(player.x - wheelWidth, player.y + player.height - 25, wheelWidth, wheelHeight);
+      // Rear right wheel
+      ctx.fillRect(player.x + player.width, player.y + player.height - 25, wheelWidth, wheelHeight);
+
+
       // Enemies (red)
       ctx.fillStyle = "#e53935";
       for (let enemy of enemies) {
         ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
       }
+
 
       // Score
       ctx.fillStyle = "#fff";
